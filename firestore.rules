@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() { return request.auth != null; }
+    function isStaff() { return isSignedIn() && exists(/databases/$(database)/documents/staff/$(request.auth.uid)); }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // --- Enquiries ---
+    match /enquiries/{enquiryId} {
+      // allow create: Publicly accessible for form submission
+      allow create: if isValidEnquiry(incoming()) 
+                   && incoming().status == 'new'
+                   && incoming().timestamp == request.time;
+      
+      // allow read, update, delete: Strictly for staff
+      allow read: if isStaff();
+      allow list: if isStaff(); 
+      
+      allow update: if isStaff() 
+                   && isValidEnquiry(incoming())
+                   && (
+                     // Action: Update any triage or response fields
+                     incoming().diff(existing()).affectedKeys().hasOnly([
+                       'category', 'urgency', 'sentiment', 'aiDraft', 
+                       'confidenceScore', 'reasoning', 'status', 
+                       'forwardedTo', 'sentResponse', 'respondedAt'
+                     ])
+                   )
+                   && incoming().get('clientEmail', '') == existing().get('clientEmail', '')
+                   && incoming().get('timestamp', null) == existing().get('timestamp', null);
+      
+      allow delete: if isStaff();
+    }
+
+    // --- Staff ---
+    match /staff/{userId} {
+      allow read: if isStaff() || (isSignedIn() && request.auth.uid == userId);
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidStaff(incoming());
+      allow update: if isStaff() && request.auth.uid == userId && isValidStaff(incoming()) 
+                   && incoming().role == existing().role;
+    }
+
+    // Validation Helpers
+    function isValidEnquiry(data) {
+      return data.keys().hasAll(['clientName', 'clientEmail', 'subject', 'content', 'status', 'timestamp'])
+          && data.clientName is string && data.clientName.size() >= 2 && data.clientName.size() <= 100
+          && data.clientEmail is string && data.clientEmail.size() <= 200
+          && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 500
+          && data.content is string && data.content.size() >= 1 && data.content.size() <= 10000
+          && (data.get('category', null) == null || (data.category is string && data.category.size() <= 100))
+          && (data.get('urgency', null) == null || data.urgency in ['low', 'medium', 'high', 'emergency'])
+          && data.status in ['new', 'processing', 'resolved', 'archived']
+          && (data.get('forwardedTo', null) == null || (data.forwardedTo is string && data.forwardedTo.size() <= 100))
+          && (data.get('confidenceScore', null) == null || data.confidenceScore is number)
+          && (data.get('reasoning', null) == null || (data.reasoning is string && data.reasoning.size() <= 2000))
+          && (data.get('sentResponse', null) == null || (data.sentResponse is string && data.sentResponse.size() <= 10000))
+          && (data.get('sentiment', null) == null || (data.sentiment is string && data.sentiment.size() <= 100))
+          && (data.get('respondedAt', null) == null || data.get('respondedAt', null) is timestamp);
+    }
+
+    function isValidStaff(data) {
+      return data.keys().hasAll(['name', 'email', 'role'])
+          && data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+          && data.role in ['admin', 'manager', 'agent'];
+    }
+  }
+}

@@ -1,0 +1,52 @@
+import { useAuth } from '../hooks/useAuth';
+import { Shield, Lock } from 'lucide-react';
+import { motion } from 'motion/react';
+
+export const Login = ({ onBack }: { onBack: () => void }) => {
+  const { login } = useAuth();
+
+  return (
+    <div className="min-h-screen bg-sidebar flex items-center justify-center p-6 text-slate-100 relative overflow-hidden">
+      {/* Abstract geometric backgrounds */}
+      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-brand/10 rounded-full blur-3xl shadow-2xl"></div>
+      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-brand/5 rounded-full blur-3xl shadow-2xl"></div>
+
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="w-full max-w-md bg-white border border-slate-200 p-12 rounded-3xl geometric-shadow relative z-10"
+      >
+        <div className="flex flex-col items-center text-center mb-10">
+          <div className="w-16 h-16 bg-brand rounded-2xl flex items-center justify-center text-white mb-6 shadow-xl shadow-indigo-200">
+            <Shield size={32} />
+          </div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">StrataFlow AI</h1>
+          <p className="text-slate-400 font-medium text-xs uppercase tracking-[0.2em]">
+             Authorized Personnel Only
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          <p className="text-xs text-center text-slate-500 mb-8 px-4 leading-relaxed font-medium">
+            Proprietary AI-triage platform for Strata Management Consultants. Please authenticate to access your workspace.
+          </p>
+          
+          <button 
+            onClick={login}
+            className="w-full py-4 bg-brand text-white font-bold uppercase tracking-[0.2em] flex items-center justify-center gap-3 rounded-2xl hover:bg-brand-dark shadow-lg shadow-indigo-100 active:scale-[0.98] transition-all"
+          >
+            <Lock size={18} /> Staff Authentication
+          </button>
+
+          <button 
+            onClick={onBack}
+            className="w-full py-2 text-[10px] text-slate-400 font-bold uppercase tracking-widest hover:text-brand transition-colors"
+          >
+            Back to Client Portal
+          </button>
+
+        </div>
+      </motion.div>
+    </div>
+  );
+};

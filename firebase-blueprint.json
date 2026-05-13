@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "An incoming client enquiry submitted via email or web form.",
+      "type": "object",
+      "properties": {
+        "clientName": { "type": "string", "description": "Full name of the client." },
+        "clientEmail": { "type": "string", "format": "email", "description": "Contact email of the client." },
+        "subject": { "type": "string", "description": "Subject line of the enquiry." },
+        "content": { "type": "string", "description": "Full text content of the enquiry." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the enquiry was received." },
+        "status": { 
+          "type": "string", 
+          "enum": ["new", "processing", "resolved", "archived"],
+          "description": "Current workflow state."
+        },
+        "category": { "type": "string", "description": "AI-detected category (e.g. Repairs, Finance)." },
+        "urgency": { "type": "string", "enum": ["low", "medium", "high", "emergency"], "description": "AI-detected urgency level." },
+        "sentiment": { "type": "string", "description": "AI-detected sentiment (e.g. Neutral, Frustrated)." },
+        "aiDraft": { "type": "string", "description": "AI-suggested response draft." },
+        "assignedTo": { "type": "string", "description": "UID of the staff member handling this." }
+      },
+      "required": ["clientName", "clientEmail", "subject", "content", "timestamp", "status"]
+    },
+    "Staff": {
+      "title": "Staff",
+      "description": "A staff member of Strata Management Consultants.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "manager", "agent"] }
+      },
+      "required": ["name", "email", "role"]
+    }
+  },
+  "firestore": {
+    "/enquiries/{enquiryId}": {
+      "schema": "Enquiry",
+      "description": "Collection of client enquiries."
+    },
+    "/staff/{staffId}": {
+      "schema": "Staff",
+      "description": "Staff member profiles."
+    }
+  }
+}
